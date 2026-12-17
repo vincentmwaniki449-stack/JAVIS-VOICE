@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#02060f">
+<title>JARVIS</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<section id="login">
+  <div class="rings" aria-hidden="true"><i></i><i></i><i></i></div>
+  <h1>JARVIS</h1>
+  <form id="loginForm">
+    <input id="password" type="password" placeholder="Owner password" autocomplete="current-password" required>
+    <button>Unlock</button>
+  </form>
+  <p id="loginError" class="bad" role="alert"></p>
+</section>
+
+<div id="app" hidden>
+  <header><b>JARVIS</b><span id="chips"></span></header>
+  <div id="toast" role="status" hidden></div>
+  <button id="playNow" hidden>Tap to hear JARVIS</button>
+
+  <main>
+    <section class="page" id="home">
+      <div id="stage">
+        <button type="button" id="orb" aria-label="Stop speaking"><canvas id="core"></canvas></button>
+        <canvas id="wave" aria-hidden="true"></canvas>
+        <p id="state" aria-live="polite">Ready</p>
+        <button type="button" id="mic" aria-label="Speak a command">
+          <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
+      </div>
+      <form id="cmd">
+        <input id="text" placeholder="Or type a command" autocomplete="off" aria-label="Command">
+        <button>Send</button>
+      </form>
+      <div class="quick">
+        <button data-say="Analyze gold">Analyze gold</button>
+        <button data-say="Scan the markets for the best opportunities">Best setups</button>
+        <button data-say="Check my trading performance">My performance</button>
+        <button data-say="What reminders do I have?">My reminders</button>
+      </div>
+      <div id="chat"></div>
+    </section>
+
+    <section class="page" id="trading" hidden>
+      <h2>Trading command</h2>
+      <div class="seg" role="tablist">
+        <button data-view="desk" class="on">Markets</button>
+        <button data-view="risk">Risk</button>
+        <button data-view="book">Journal</button>
+      </div>
+
+      <div class="view" id="desk">
+        <p class="feed" id="feed"></p>
+        <div class="grid" id="tiles"></div>
+        <div class="panel row">
+          <select id="symbol" aria-label="Instrument">
+            <optgroup label="Gold and commodities"><option value="XAU/USD">Gold XAU/USD</option><option value="XAG/USD">Silver XAG/USD</option><option value="WTI/USD">WTI oil (may need paid data)</option></optgroup>
+            <optgroup label="Forex"><option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option><option>AUD/USD</option></optgroup>
+            <optgroup label="Index ETFs"><option value="SPY">S&amp;P 500 (SPY ETF)</option><option value="QQQ">Nasdaq (QQQ ETF)</option><option value="DIA">Dow (DIA ETF)</option></optgroup>
+            <optgroup label="Crypto"><option>BTC/USD</option><option>ETH/USD</option></optgroup>
+          </select>
+          <select id="interval" aria-label="Timeframe"><option>15min</option><option selected>1h</option><option>4h</option><option>1day</option></select>
+          <button id="analyze">Analyze</button>
+          <button id="scan" class="ghost">Scan watchlist</button>
+        </div>
+        <div class="panel"><canvas id="chart"></canvas><small id="chartNote">Blue line: EMA20. Amber line: EMA50.</small></div>
+        <div class="lanes">
+          <div class="lane BUY"><b>Buy</b><div id="laneBUY"></div></div>
+          <div class="lane SELL"><b>Sell</b><div id="laneSELL"></div></div>
+          <div class="lane WAIT"><b>Wait</b><div id="laneWAIT"></div></div>
+        </div>
+        <div id="signals"></div>
+      </div>
+
+      <div class="view" id="risk" hidden>
+        <p class="sim">Simulated money. Live trading is not built.</p>
+        <button id="kill" class="danger wide">Emergency stop</button>
+        <div class="grid" id="summary"></div>
+        <div class="panel"><div class="meterhead"><span>Daily loss budget used</span><b id="budgetText">-</b></div><progress id="budget" max="100" value="0"></progress></div>
+        <h3>Open paper trades</h3><div id="open"></div>
+        <h3>Risk limits</h3>
+        <form class="panel" id="riskForm">
+          <label>Paper balance (USD)<input name="balance" type="number" step="any"></label>
+          <label>Risk per trade % (max 2)<input name="risk_pct" type="number" step="any"></label>
+          <label>Max daily loss % (max 6)<input name="daily_loss_pct" type="number" step="any"></label>
+          <label>Max open positions (max 5)<input name="max_positions" type="number"></label>
+          <button>Save limits</button>
+        </form>
+      </div>
+
+      <div class="view" id="book" hidden>
+        <p class="sim">Simulated results. Spread, slippage and fees are not included.</p>
+        <h3>Reports</h3><div id="report"></div>
+        <h3>Closed trades</h3><div id="journal"></div>
+        <h3>Execution log</h3><div id="logs" class="panel small"></div>
+      </div>
+    </section>
+
+    <section class="page" id="intel" hidden>
+      <h2>Market intelligence</h2>
+      <h3>Trend and volatility</h3>
+      <div class="panel"><div id="radar"></div><button id="scanIntel" class="wide">Scan watchlist</button></div>
+      <h3>Price alerts</h3>
+      <form class="panel row" id="alertForm">
+        <select name="symbol" aria-label="Instrument"><option value="XAU/USD">Gold</option><option>EUR/USD</option><option>GBP/USD</option><option>BTC/USD</option><option>SPY</option></select>
+        <select name="direction" aria-label="Direction"><option value="above">rises to</option><option value="below">falls to</option></select>
+        <input name="price" type="number" step="any" placeholder="Price" aria-label="Price" required>
+        <button>Add alert</button>
+      </form>
+      <p class="muted small">Checked every 5 minutes, only while JARVIS is open.</p>
+      <div id="alertList"></div>
+      <button id="checkAlerts" class="ghost wide">Check alerts now</button>
+      <h3>Activity</h3><div class="panel small" id="feedlog"><p class="muted">Signals, alerts and reminders from this session appear here.</p></div>
+      <h3>News, calendar and sentiment</h3>
+      <div class="panel">
+        <p><span class="badge off">Unavailable</span> JARVIS has no news, economic calendar, sentiment or currency-strength feed yet.</p>
+        <a href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener">Open an economic calendar</a>
+      </div>
+    </section>
+
+    <section class="page" id="income" hidden>
+      <h2>Affiliate income</h2>
+      <p class="sim">Figures are entered by you. JARVIS is not connected to Jumia.</p>
+      <div class="grid" id="affTotals"></div>
+      <h3>Tracked links</h3><div id="affList"></div>
+      <form class="panel" id="affForm">
+        <input name="name" placeholder="Product name" maxlength="80" required>
+        <input name="url" type="url" placeholder="https:// your affiliate link" required>
+        <button>Add link</button>
+      </form>
+      <h3>Content studio</h3>
+      <form class="panel" id="studio">
+        <select id="kind" aria-label="Content type">
+          <option value="a promotional video script of about 30 seconds">Video script</option>
+          <option value="three short advertising captions">Ad captions</option>
+          <option value="a product description">Product description</option>
+          <option value="a short list of ways to improve conversions">Conversion ideas</option>
+        </select>
+        <textarea id="brief" rows="3" placeholder="Product, price, key features, audience" required></textarea>
+        <button>Write it</button>
+        <div id="studioOut" hidden><textarea id="studioText" rows="10" aria-label="Result"></textarea><button type="button" class="ghost wide" data-copy="studioText">Copy</button></div>
+      </form>
+    </section>
+
+    <section class="page" id="assist" hidden>
+      <h2>Personal assistant</h2>
+      <h3>Reminders</h3>
+      <form class="panel" id="remForm">
+        <input id="remText" placeholder="Remind me to…" required>
+        <input id="remDue" type="datetime-local" required aria-label="When">
+        <button>Add reminder</button>
+      </form>
+      <div id="reminders"></div>
+      <h3>Message draft</h3>
+      <form class="panel" id="msgForm">
+        <input id="msgGoal" placeholder="What should the message say?">
+        <button type="button" id="draft" class="ghost">Draft with AI</button>
+        <textarea id="msgText" rows="4" placeholder="Your message" aria-label="Message"></textarea>
+        <input id="phone" type="tel" placeholder="Phone number with country code" aria-label="Phone number">
+        <div class="row">
+          <button type="button" data-send="sms">Open in SMS</button>
+          <button type="button" data-send="wa">Open in WhatsApp</button>
+          <button type="button" data-send="mail" class="ghost">Open in email</button>
+          <button type="button" data-send="tel" class="ghost">Open dialer</button>
+        </div>
+        <small>You review and press send or call yourself.</small>
+      </form>
+      <h3>Needs a native Android app</h3>
+      <div class="panel muted">Reading notifications, answering calls and opening other apps are not possible from a web page.</div>
+    </section>
+
+    <section class="page" id="settings" hidden>
+      <h2>Settings</h2>
+      <h3>Connections</h3><div class="panel" id="system"></div>
+      <div class="row"><button id="testAI">Test AI</button><button id="testData">Test market data</button></div>
+      <h3>Voice</h3>
+      <div class="panel">
+        <label class="check"><input type="checkbox" id="speakOn" checked> Speak replies</label>
+        <label>Speaking speed <output id="speedOut"></output><input type="range" id="speed" min="0.7" max="1.2" step="0.05" value="1"></label>
+        <label>Microphone language<select id="lang"><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="en-KE">English (Kenya)</option><option value="sw-KE">Kiswahili</option></select></label>
+        <label>Voice ID (leave empty to use the one saved in Render)<input id="voiceId" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="42"></label>
+        <p class="small muted" id="voiceActive"></p>
+        <label class="check"><input type="checkbox" id="backupVoice"> If ElevenLabs fails, use the phone's own voice</label>
+        <button id="testVoice">Test voice</button>
+        <p id="voiceMsg" role="status" class="small"></p>
+      </div>
+      <h3>Display</h3>
+      <div class="panel">
+        <label>Commission currency<input id="currency" maxlength="6"></label>
+        <label class="check"><input type="checkbox" id="motion" checked> Animations</label>
+      </div>
+      <h3>API keys</h3>
+      <div class="panel muted">API keys are entered in your Render dashboard, under Environment, never in this app. Your usual voice ID goes there too; the field above only overrides it on this phone.</div>
+      <button id="logout" class="ghost wide">Log out</button>
+    </section>
+  </main>
+
+  <nav aria-label="Main">
+    <button data-tab="home" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>Home</button>
+    <button data-tab="trading"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16"/><rect x="4.5" y="8" width="5" height="7"/><rect x="14.5" y="6" width="5" height="9"/></svg>Trading</button>
+    <button data-tab="intel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12l6-6M12 7a5 5 0 1 0 5 5"/></svg>Intelligence</button>
+    <button data-tab="income"><svg viewBox="0 0 24 24"><path d="M4 19h16M6 15l4-4 3 3 6-7M15 7h4v4"/></svg>Income</button>
+    <button data-tab="assist"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Assistant</button>
+    <button data-tab="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Settings</button>
+  </nav>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>
